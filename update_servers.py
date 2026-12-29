@@ -78,6 +78,8 @@ def parse_vless(uri):
         return q.get(k, [d])[0]
     net = get("type", "tcp") or "tcp"
     security = get("security", "none") or "none"
+    if security == "reality" and net == "tcp":
+        net = "raw"
     flow = get("flow", "")
     encryption = get("encryption", "none") or "none"
     ob = {"protocol": "vless", "settings": {"vnext": [{"address": p.hostname, "port": p.port, "users": [{"id": p.username, "encryption": encryption, "flow": flow}]}]}, "streamSettings": {"network": net, "security": security}}
@@ -246,11 +248,6 @@ def test_one(uri):
     subprocess.run(["pkill", "-f", "_test_xray.json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.3)
     try:
-        tr = subprocess.run([XRAY, "run", "-test", "-c", cfg_path], capture_output=True, text=True, timeout=15)
-        log("xray test rc=%s stdout=%s stderr=%s" % (tr.returncode, tr.stdout.strip()[:300], tr.stderr.strip()[:500]))
-    except Exception as e:
-        log("xray test exc: %s" % e)
-    try:
         f_out = open("/tmp/_test_xray.log", "w")
         f_err = open("/tmp/_test_xray.err", "w")
         proc = subprocess.Popen([XRAY, "run", "-c", cfg_path], stdout=f_out, stderr=f_err)
@@ -260,7 +257,6 @@ def test_one(uri):
     ready = False
     for _ in range(30):
         if proc.poll() is not None:
-            log("xray exited rc=%s" % proc.returncode)
             break
         try:
             s = socket.create_connection(("127.0.0.1", TEST_PORT), timeout=0.5)
@@ -269,17 +265,6 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
-    if not ready:
-        try:
-            err=open("/tmp/_test_xray.err").read().strip()
-            log("errfile: %s" % err[:500])
-        except Exception as e:
-            log("no errfile: %s" % e)
-        try:
-            out=open("/tmp/_test_xray.log").read().strip()
-            log("logfile: %s" % out[:500])
-        except Exception as e:
-            log("no logfile: %s" % e)
     log("ready=%s" % ready)
     if not ready:
         try:
@@ -293,8 +278,6 @@ def test_one(uri):
         try:
             r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{time_total}", "-x", "http://127.0.0.1:%d" % TEST_PORT, "https://www.google.com/generate_204"], capture_output=True, text=True, timeout=10)
             parts = r.stdout.strip().split()
-            if not (len(parts) == 2 and parts[0] == "204"):
-                log("curl fail: %s" % r.stdout.strip()[:80])
             if len(parts) == 2 and parts[0] == "204":
                 latency = float(parts[1])
         except Exception:
