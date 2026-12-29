@@ -257,6 +257,7 @@ def test_one(uri):
     ready = False
     for _ in range(30):
         if proc.poll() is not None:
+            log("xray exited rc=%s" % proc.returncode)
             break
         try:
             s = socket.create_connection(("127.0.0.1", TEST_PORT), timeout=0.5)
@@ -265,6 +266,17 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
+    if not ready:
+        try:
+            err=open("/tmp/_test_xray.err").read().strip()
+            log("errfile: %s" % err[:300])
+        except Exception as e:
+            log("noerrfile: %s" % e)
+        try:
+            out=open("/tmp/_test_xray.log").read().strip()
+            log("logfile: %s" % out[:300])
+        except Exception as e:
+            log("nologfile: %s" % e)
     log("ready=%s" % ready)
     if not ready:
         try:
@@ -278,6 +290,8 @@ def test_one(uri):
         try:
             r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{time_total}", "-x", "http://127.0.0.1:%d" % TEST_PORT, "https://www.google.com/generate_204"], capture_output=True, text=True, timeout=10)
             parts = r.stdout.strip().split()
+            if not (len(parts) == 2 and parts[0] == "204"):
+                log("curl: %s" % r.stdout.strip()[:80])
             if len(parts) == 2 and parts[0] == "204":
                 latency = float(parts[1])
         except Exception:
