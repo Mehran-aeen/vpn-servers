@@ -255,6 +255,7 @@ def test_one(uri):
     ready = False
     for _ in range(30):
         if proc.poll() is not None:
+            log("xray exited rc=%s" % proc.returncode)
             break
         try:
             s = socket.create_connection(("127.0.0.1", TEST_PORT), timeout=0.5)
@@ -263,6 +264,17 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
+    if not ready:
+        try:
+            err=open("/tmp/_test_xray.err").read().strip()
+            log("errfile: %s" % err[:500])
+        except Exception as e:
+            log("no errfile: %s" % e)
+        try:
+            out=open("/tmp/_test_xray.log").read().strip()
+            log("logfile: %s" % out[:500])
+        except Exception as e:
+            log("no logfile: %s" % e)
     log("ready=%s" % ready)
     if not ready:
         try:
