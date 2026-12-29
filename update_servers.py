@@ -263,6 +263,13 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
+    if not ready:
+        try:
+            err=open("/tmp/_test_xray.err").read().strip()
+            if err:
+                log("xray err: " + err[:300])
+        except Exception:
+            pass
     latency = None
     if ready:
         try:
@@ -343,4 +350,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-PY
