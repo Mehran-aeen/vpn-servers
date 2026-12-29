@@ -263,6 +263,7 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
+    log("ready=%s" % ready)
     if not ready:
         try:
             err=open("/tmp/_test_xray.err").read().strip()
@@ -275,6 +276,8 @@ def test_one(uri):
         try:
             r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{time_total}", "-x", "http://127.0.0.1:%d" % TEST_PORT, "https://www.google.com/generate_204"], capture_output=True, text=True, timeout=10)
             parts = r.stdout.strip().split()
+            if not (len(parts) == 2 and parts[0] == "204"):
+                log("curl fail: %s" % r.stdout.strip()[:80])
             if len(parts) == 2 and parts[0] == "204":
                 latency = float(parts[1])
         except Exception:
