@@ -1,2 +1,3 @@
-# vpn-servers
-Free VPN server list auto-updated daily
+# Free VPN servers
+
+Daily auto-tested free proxy servers. `latest.json` contains the current healthy list.
