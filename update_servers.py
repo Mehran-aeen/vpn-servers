@@ -248,6 +248,13 @@ def test_one(uri):
     subprocess.run(["pkill", "-f", "_test_xray.json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.3)
     try:
+        tr = subprocess.run([XRAY, "run", "-test", "-c", cfg_path], capture_output=True, text=True, timeout=15)
+        log("TEST rc=%s" % tr.returncode)
+        log("TEST stdout: %s" % tr.stdout.strip()[:500])
+        log("TEST stderr: %s" % tr.stderr.strip()[:500])
+    except Exception as e:
+        log("TEST exc: %s" % e)
+    try:
         f_out = open("/tmp/_test_xray.log", "w")
         f_err = open("/tmp/_test_xray.err", "w")
         proc = subprocess.Popen([XRAY, "run", "-c", cfg_path], stdout=f_out, stderr=f_err)
