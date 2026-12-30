@@ -82,7 +82,7 @@ def parse_vless(uri):
         net = "raw"
     flow = get("flow", "")
     encryption = get("encryption", "none") or "none"
-    ob = {"protocol": "vless", "settings": {"vnext": [{"address": p.hostname, "port": p.port, "users": [{"id": p.username, "encryption": encryption, "flow": flow}]}]}, "streamSettings": {"network": net, "security": security}}
+    ob = {"protocol": "vless", "settings": {"address": p.hostname, "port": p.port, "id": p.username, "encryption": encryption, "flow": flow}, "streamSettings": {"network": net, "security": security}}
     ss = ob["streamSettings"]
     if net == "ws":
         ss["wsSettings"] = {"path": get("path", "/") or "/", "headers": {}}
@@ -248,13 +248,6 @@ def test_one(uri):
     subprocess.run(["pkill", "-f", "_test_xray.json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.3)
     try:
-        tr = subprocess.run([XRAY, "run", "-test", "-c", cfg_path], capture_output=True, text=True, timeout=15)
-        log("TEST rc=%s" % tr.returncode)
-        log("TEST stdout: %s" % tr.stdout.strip()[:500])
-        log("TEST stderr: %s" % tr.stderr.strip()[:500])
-    except Exception as e:
-        log("TEST exc: %s" % e)
-    try:
         f_out = open("/tmp/_test_xray.log", "w")
         f_err = open("/tmp/_test_xray.err", "w")
         proc = subprocess.Popen([XRAY, "run", "-c", cfg_path], stdout=f_out, stderr=f_err)
@@ -264,7 +257,6 @@ def test_one(uri):
     ready = False
     for _ in range(30):
         if proc.poll() is not None:
-            log("xray exited rc=%s" % proc.returncode)
             break
         try:
             s = socket.create_connection(("127.0.0.1", TEST_PORT), timeout=0.5)
@@ -273,17 +265,6 @@ def test_one(uri):
             break
         except Exception:
             time.sleep(0.25)
-    if not ready:
-        try:
-            err=open("/tmp/_test_xray.err").read().strip()
-            log("errfile: %s" % err[:300])
-        except Exception as e:
-            log("noerrfile: %s" % e)
-        try:
-            out=open("/tmp/_test_xray.log").read().strip()
-            log("logfile: %s" % out[:300])
-        except Exception as e:
-            log("nologfile: %s" % e)
     log("ready=%s" % ready)
     if not ready:
         try:
@@ -297,8 +278,6 @@ def test_one(uri):
         try:
             r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{time_total}", "-x", "http://127.0.0.1:%d" % TEST_PORT, "https://www.google.com/generate_204"], capture_output=True, text=True, timeout=10)
             parts = r.stdout.strip().split()
-            if not (len(parts) == 2 and parts[0] == "204"):
-                log("curl: %s" % r.stdout.strip()[:80])
             if len(parts) == 2 and parts[0] == "204":
                 latency = float(parts[1])
         except Exception:
